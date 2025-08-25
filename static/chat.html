@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Communication Chat (ObjectId + JWT)</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; }
+      #log { border: 1px solid #ddd; height: 320px; overflow: auto; padding: .5rem; }
+      input, button { padding: .5rem; }
+      label { display:block; margin:.25rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Job Chat (communication service)</h1>
+    <label>Job ObjectId: <input id="jobId" size="48" placeholder="64b1f6e4b30b1b3a0a9e0b7c" /></label>
+    <label>JWT (paste real Bearer token): <input id="token" size="96" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6..." /></label>
+    <button id="connect">Connect</button>
+    <div id="log" style="margin:1rem 0;"></div>
+    <input id="msg" placeholder="type message…" size="60" />
+    <button id="send">Send</button>
+    <script>
+      let ws, log = document.getElementById('log');
+      const add = (line) => { const p = document.createElement('div'); p.textContent = line; log.appendChild(p); log.scrollTop = log.scrollHeight; };
+      document.getElementById('connect').onclick = () => {
+        const jobId = document.getElementById('jobId').value.trim();
+        const token = encodeURIComponent(document.getElementById('token').value.trim());
+        ws = new WebSocket(`ws://localhost:8100/ws/v1/jobs/${jobId}?token=${token}`);
+        ws.onopen = () => add("[connected]");
+        ws.onmessage = (e) => add(e.data);
+        ws.onclose = () => add("[closed]");
+      };
+      document.getElementById('send').onclick = () => {
+        if (!ws || ws.readyState !== 1) return add("not connected");
+        const text = document.getElementById('msg').value;
+        ws.send(JSON.stringify({ text }));
+        document.getElementById('msg').value = "";
+      };
+    </script>
+  </body>
+</html>
